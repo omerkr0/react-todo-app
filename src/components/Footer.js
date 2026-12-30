@@ -1,11 +1,5 @@
 import React from 'react'
-
 function Footer() {
-  return (
-    <footer className="info">
-      <p>Ömer Karaman</p>
-    </footer>
-  )
+  return <footer className="app-footer"><span>Taskflow · React task manager</span><span>Built by Ömer Karaman</span></footer>
 }
-
 export default Footer

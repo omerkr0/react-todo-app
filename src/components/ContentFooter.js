@@ -1,57 +1,17 @@
 import React from 'react'
 import { useTodo } from '../contexts/TodoContext'
 
-function ContentFooter() {
-  // Accessing state and functions from TodoContext
-  const { todos, filter, setFilter, setTodos } = useTodo()
-
-  // Function to remove completed todos from the list
-  const clearCompleted = () =>
-    setTodos((prev) => prev.filter((todo) => !todo.completed))
-
-  return (
-    <footer className="footer">
-      {/* Displaying the number of incomplete todos */}
-      <span className="todo-count">
-        <strong>{todos.length} </strong>
-        item{todos.length > 1 && 's'} left
-      </span>
-      {/* Filter options to display all, active, or completed todos */}
-      <ul className="filters">
-        <li>
-          <a
-            href="#/"
-            onClick={() => setFilter('all')}
-            className={filter === 'all' ? 'selected' : ''}
-          >
-            All
-          </a>
-        </li>
-        <li>
-          <a
-            href="#/"
-            onClick={() => setFilter('active')}
-            className={filter === 'active' ? 'selected' : ''}
-          >
-            Active
-          </a>
-        </li>
-        <li>
-          <a
-            href="#/"
-            onClick={() => setFilter('completed')}
-            className={filter === 'completed' ? 'selected' : ''}
-          >
-            Completed
-          </a>
-        </li>
-      </ul>
-      {/* Button to clear all completed todos */}
-      <button className="clear-completed" onClick={clearCompleted}>
-        Clear completed
-      </button>
+function ContentFooter({ visible }) {
+  const { todos, clearDone, finishVisible, undoMessage, undo } = useTodo()
+  return <>
+    <footer className="list-footer">
+      <span aria-live="polite">{visible.length} shown · {todos.filter(task => task.status !== 'done').length} active overall</span>
+      <div className="bulk-actions">
+        <button className="button button-secondary" onClick={() => finishVisible(visible.map(t => t.id))} disabled={!visible.some(t => t.status !== 'done')}>Complete shown</button>
+        <button className="button button-secondary" onClick={clearDone} disabled={!todos.some(t => t.status === 'done')}>Clear all completed</button>
+      </div>
     </footer>
-  )
+    {undoMessage && <div className="undo-bar" role="status"><span>{undoMessage}</span><button className="button button-secondary" onClick={undo}>Undo</button></div>}
+  </>
 }
-
 export default ContentFooter
