@@ -26,7 +26,7 @@ export const TodoProvider = ({ children }) => {
       writeWorkspace(window.localStorage, state.tasks)
       setStorageError('')
     } catch {
-      setStorageError('Could not save changes to browser storage. Your session is still usable.')
+      setStorageError('storageWriteError')
     }
   }, [state.tasks, initial.storageError])
 
@@ -43,7 +43,7 @@ export const TodoProvider = ({ children }) => {
     setFilters(previous => ({ ...previous, query: '', status: 'all', project: '', priority: 'all' }))
   }
   const editTodo = (id, values) => {
-    dispatch({ type: 'edit', id, values: { text: values.text.trim(), project: values.project.trim() || 'Inbox', priority: values.priority, dueDate: values.dueDate || '' } })
+    dispatch({ type: 'edit', id, values: { text: values.text.trim(), project: values.project.trim() || 'Inbox', priority: values.priority, dueDate: values.dueDate || '', notes: (values.notes || '').trim() } })
   }
   const changeStatus = (id, status) => dispatch({ type: 'status', id, status })
   const destroyTodo = id => dispatch({ type: 'remove', id })

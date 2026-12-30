@@ -1,7 +1,5 @@
 export const PRIORITIES = ['low', 'medium', 'high']
 export const STATUSES = ['todo', 'doing', 'done']
-export const STATUS_LABELS = { todo: 'To do', doing: 'In progress', done: 'Done' }
-export const PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High' }
 export const STORAGE_KEY = 'taskflow.workspace.v1'
 const priorityRank = { high: 0, medium: 1, low: 2 }
 
@@ -19,9 +17,9 @@ export function validDateKey(value) {
   return year >= 1000 && dateKey(date) === value
 }
 
-export function formatDeadline(key) {
+export function formatDeadline(key, locale = 'en-US') {
   const [year, month, day] = key.split('-').map(Number)
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(year, month - 1, day))
+  return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(year, month - 1, day))
 }
 
 export function deadlineState(task, today) {
@@ -37,6 +35,7 @@ export function makeTask(values, id, createdAt = new Date().toISOString()) {
     project: values.project.trim() || 'Inbox',
     priority: values.priority,
     dueDate: values.dueDate || '',
+    notes: (values.notes || '').trim(),
     status: 'todo',
     createdAt,
   }
@@ -59,6 +58,7 @@ function isStoredTask(task) {
     typeof task.project === 'string' && task.project.trim().length > 0 &&
     PRIORITIES.includes(task.priority) && STATUSES.includes(task.status) &&
     typeof task.dueDate === 'string' && (!task.dueDate || validDateKey(task.dueDate)) &&
+    (task.notes === undefined || typeof task.notes === 'string') &&
     typeof task.createdAt === 'string' && !Number.isNaN(Date.parse(task.createdAt))
 }
 
@@ -71,15 +71,22 @@ export function readWorkspace(storage) {
       !parsed.tasks.every(isStoredTask) || new Set(parsed.tasks.map(t => t.id)).size !== parsed.tasks.length) {
       throw new Error('Invalid workspace')
     }
-    return { tasks: parsed.tasks, storageError: '' }
+    return { tasks: parsed.tasks.map(task => ({ ...task, notes: task.notes ?? '' })), storageError: '' }
   } catch {
     // Avoid replacing inaccessible or corrupt stored data with demo content.
-    return { tasks: demoTasks(), storageError: 'Saved workspace could not be read. Changes will stay in this session only.' }
+    return { tasks: demoTasks(), storageError: 'storageReadError' }
   }
 }
 
 export function writeWorkspace(storage, tasks) {
   storage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, tasks }))
+}
+
+export function dueWithinWeek(task, today) {
+  if (!task.dueDate || task.status === 'done' || task.dueDate < today) return false
+  const [year, month, day] = today.split('-').map(Number)
+  const end = new Date(year, month - 1, day + 6)
+  return task.dueDate <= dateKey(end)
 }
 
 export function getStats(tasks, today) {
@@ -92,6 +99,7 @@ export function getStats(tasks, today) {
     active: tasks.length - done,
     overdue: tasks.filter(t => deadlineState(t, today) === 'overdue').length,
     today: tasks.filter(t => deadlineState(t, today) === 'today').length,
+    week: tasks.filter(t => dueWithinWeek(t, today)).length,
     progress: tasks.length ? Math.round(done * 100 / tasks.length) : 0,
   }
 }
@@ -105,13 +113,15 @@ export function getProjects(tasks) {
   return [...projects.values()].sort((a, b) => a.name.localeCompare(b.name))
 }
 
-export function selectTasks(tasks, { query = '', status = 'all', project = '', priority = 'all', sort = 'due' }, today) {
-  const term = query.trim().toLocaleLowerCase()
+export function selectTasks(tasks, { query = '', status = 'all', project = '', priority = 'all', sort = 'due' }, today, options = {}) {
+  const locale = options.locale || 'en-US'
+  const lowercase = value => value.toLocaleLowerCase(locale)
+  const term = lowercase(query.trim())
   const filtered = tasks.filter(task =>
-    (!term || [task.text, task.project].some(value => value.toLocaleLowerCase().includes(term))) &&
+    (!term || [task.text, task.project, task.notes || '', ...(options.labels?.(task) || [])].some(value => lowercase(value).includes(term))) &&
     (!project || task.project === project) &&
     (priority === 'all' || task.priority === priority) &&
-    (status === 'all' || (status === 'active' ? task.status !== 'done' : status === 'today' || status === 'overdue' ? deadlineState(task, today) === status : task.status === status))
+    (status === 'all' || (status === 'active' ? task.status !== 'done' : status === 'week' ? dueWithinWeek(task, today) : status === 'today' || status === 'overdue' ? deadlineState(task, today) === status : task.status === status))
   )
   return filtered.sort((a, b) => {
     if (sort === 'recent') return b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)
@@ -137,14 +147,14 @@ export function taskReducer(state, action) {
       return { tasks: tasks.map(t => t.id === action.id ? { ...t, status: action.status } : t), undo: null }
     case 'remove':
       if (!tasks.some(t => t.id === action.id)) return state
-      return { tasks: tasks.filter(t => t.id !== action.id), undo: { tasks, message: 'Task deleted.' } }
+      return { tasks: tasks.filter(t => t.id !== action.id), undo: { tasks, message: 'taskDeleted' } }
     case 'clearDone':
       if (!tasks.some(t => t.status === 'done')) return state
-      return { tasks: tasks.filter(t => t.status !== 'done'), undo: { tasks, message: 'Completed tasks cleared.' } }
+      return { tasks: tasks.filter(t => t.status !== 'done'), undo: { tasks, message: 'tasksCleared' } }
     case 'finishVisible': {
       const ids = new Set(action.ids)
       if (!tasks.some(t => ids.has(t.id) && t.status !== 'done')) return state
-      return { tasks: tasks.map(t => ids.has(t.id) ? { ...t, status: 'done' } : t), undo: { tasks, message: 'Visible tasks completed.' } }
+      return { tasks: tasks.map(t => ids.has(t.id) ? { ...t, status: 'done' } : t), undo: { tasks, message: 'tasksCompleted' } }
     }
     case 'undo':
       return state.undo ? { tasks: state.undo.tasks, undo: null } : state

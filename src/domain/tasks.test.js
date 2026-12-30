@@ -1,4 +1,4 @@
-import { dateKey, validDateKey, deadlineState, getProjects, getStats, makeTask, readWorkspace, selectTasks, STORAGE_KEY, taskReducer, writeWorkspace } from './tasks'
+import { dateKey, dueWithinWeek, validDateKey, deadlineState, getProjects, getStats, makeTask, readWorkspace, selectTasks, STORAGE_KEY, taskReducer, writeWorkspace } from './tasks'
 
 const first = makeTask({ text: 'Write report', project: 'Work', priority: 'high', dueDate: '2026-12-30' }, 'a', '2026-12-27T09:00:00Z')
 const second = { ...makeTask({ text: 'Review report', project: 'Work', priority: 'low', dueDate: '2026-12-29' }, 'b', '2026-12-28T09:00:00Z'), status: 'doing' }
@@ -17,7 +17,7 @@ test('date-only deadlines validate real calendar days and local date keys', () =
 })
 
 test('workspace counts completed tasks, active work and dates separately', () => {
-  expect(getStats(tasks, today)).toEqual({ total: 3, done: 1, doing: 1, active: 2, overdue: 1, today: 1, progress: 33 })
+  expect(getStats(tasks, today)).toEqual({ total: 3, done: 1, doing: 1, active: 2, overdue: 1, today: 1, week: 1, progress: 33 })
   expect(getStats([], today).progress).toBe(0)
   expect(getProjects(tasks)).toEqual([{ name: 'Personal', active: 0, total: 1 }, { name: 'Work', active: 2, total: 2 }])
 })
@@ -72,7 +72,30 @@ test('storage round-trips tasks and a deliberately empty workspace; corrupt data
   writeWorkspace(storage, [])
   expect(readWorkspace(storage)).toEqual({ tasks: [], storageError: '' })
   saved = '{invalid'
-  expect(readWorkspace(storage).storageError).toMatch(/could not be read/)
+  expect(readWorkspace(storage).storageError).toBe('storageReadError')
   saved = JSON.stringify({ version: 1, tasks: [first, first] })
   expect(readWorkspace(storage).storageError).not.toBe('')
+})
+
+test('seven-day date window includes today and six following calendar days; excludes completed and previous dates', () => {
+  expect(dueWithinWeek(first, today)).toBe(true)
+  expect(dueWithinWeek({ ...first, dueDate: '2027-01-05' }, today)).toBe(true)
+  expect(dueWithinWeek({ ...first, dueDate: '2027-01-06' }, today)).toBe(false)
+  expect(dueWithinWeek(second, today)).toBe(false)
+  expect(dueWithinWeek(done, today)).toBe(false)
+  expect(selectTasks(tasks, { status: 'week' }, today)).toEqual([first])
+})
+
+test('legacy saved v1 tasks gain empty notes without losing their original text or ids', () => {
+  const legacy = { ...first }
+  delete legacy.notes
+  const raw = JSON.stringify({ version: 1, tasks: [legacy] })
+  const result = readWorkspace({ getItem: () => raw })
+  expect(result).toEqual({ tasks: [{ ...legacy, notes: '' }], storageError: '' })
+})
+
+test('search includes notes and locale-provided display labels', () => {
+  const example = { ...first, notes: 'İstanbul görüşmesi' }
+  expect(selectTasks([example], { query: 'istanbul' }, today, { locale: 'tr-TR' })).toEqual([example])
+  expect(selectTasks([example], { query: 'görev' }, today, { locale: 'tr-TR', labels: () => ['Örnek görev'] })).toEqual([example])
 })

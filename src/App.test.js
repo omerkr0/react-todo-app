@@ -3,6 +3,8 @@ import { fireEvent, render, screen, within, waitFor } from '@testing-library/rea
 import '@testing-library/jest-dom'
 import App from './App'
 import { STORAGE_KEY } from './domain/tasks'
+import { LANGUAGE_KEY } from './i18n/LanguageContext'
+import { messages, translator } from './i18n/messages'
 
 beforeEach(() => localStorage.clear())
 
@@ -84,4 +86,43 @@ test('bad storage is surfaced and not overwritten by session changes', async () 
   expect(screen.getByRole('alert')).toHaveTextContent('Saved workspace could not be read')
   await addTask('Session only')
   await waitFor(() => expect(localStorage.getItem(STORAGE_KEY)).toBe('not-json'))
+})
+
+test('translation catalogs have the same keys and translate dynamic values', () => {
+  expect(Object.keys(messages.en).sort()).toEqual(Object.keys(messages.tr).sort())
+  expect(translator('tr')('completedCount', { done: 2, total: 5 })).toBe('5 görevden 2 tanesi')
+  expect(translator('en')('completeTask', { task: 'Özel görev' })).toBe('Complete Özel görev')
+})
+
+test('changing language updates UI and validation, persists preference, and preserves authored task text and notes', async () => {
+  const app = render(<App />)
+  fireEvent.click(quickAdd().getByRole('button', { name: '+ Add task' }))
+  expect(await quickAdd().findByText('Enter a task name')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Türkçe' }))
+  const trForm = within(screen.getByRole('region', { name: 'Hızlı ekle' }))
+  expect(trForm.getByText('Bir görev adı gir')).toBeVisible()
+  expect(document.documentElement.lang).toBe('tr')
+  expect(screen.getByRole('heading', { name: /Odaklanmaya yer aç/ })).toBeVisible()
+  expect(screen.getByRole('checkbox', { name: 'Sonraki sprinti planla görevini tamamla' })).toBeVisible()
+
+  fireEvent.change(trForm.getByLabelText('Görev adı'), { target: { value: 'Özel görev' } })
+  fireEvent.change(trForm.getByLabelText('Proje'), { target: { value: 'Özel proje' } })
+  fireEvent.change(trForm.getByLabelText('Notlar (isteğe bağlı)'), { target: { value: 'Müşteri toplantısı' } })
+  fireEvent.change(trForm.getByLabelText('Son tarih (isteğe bağlı)'), { target: { value: '2027-01-15' } })
+  fireEvent.click(trForm.getByRole('button', { name: '+ Görev ekle' }))
+  expect(await screen.findByRole('checkbox', { name: 'Özel görev görevini tamamla' })).toBeVisible()
+  expect(screen.getByText('Müşteri toplantısı')).toBeVisible()
+  expect(screen.getByText('15 Oca 2027')).toBeVisible()
+
+  fireEvent.click(screen.getByRole('button', { name: 'English' }))
+  expect(screen.getByRole('checkbox', { name: 'Complete Özel görev' })).toBeVisible()
+  expect(screen.getByText('Müşteri toplantısı')).toBeVisible()
+  expect(screen.getByText('Jan 15, 2027')).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Türkçe' }))
+  expect(localStorage.getItem(LANGUAGE_KEY)).toBe('tr')
+  app.unmount()
+  render(<App />)
+  expect(document.documentElement.lang).toBe('tr')
+  expect(screen.getByRole('checkbox', { name: 'Özel görev görevini tamamla' })).toBeVisible()
+  expect(screen.getByText('Müşteri toplantısı')).toBeVisible()
 })

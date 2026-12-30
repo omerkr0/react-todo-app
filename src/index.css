@@ -156,3 +156,59 @@ input[aria-invalid=true] { border-color: #b84040; }
   .section-heading { align-items: flex-start; flex-wrap: wrap; }
   .app-footer { flex-direction: column; }
 }
+
+/* Second-round workspace: compact responsive navigation, localized controls and richer task details. */
+.sidebar-top { display: grid; gap: 17px; }
+.language-switcher { display: flex; align-items: center; gap: 3px; border: 1px solid var(--border); padding: 3px; border-radius: 9px; width: fit-content; margin-left: 8px; background: #f5f6fa; }
+.language-switcher button { border: 0; background: transparent; color: #57647a; font-size: 12px; font-weight: 800; padding: 7px 13px; border-radius: 6px; min-height: 31px; }
+.language-switcher button[aria-pressed=true] { background: white; color: var(--primary-dark); box-shadow: 0 1px 4px #29325716; }
+.mobile-menu-button { display: none; }
+.sidebar h2 { text-transform: uppercase; }
+.stat-action { appearance: none; text-align: left; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.stat-action:hover { border-color: #b5a8fa; box-shadow: 0 5px 16px #5341bc12; }
+.stat-action small { overflow-wrap: anywhere; }
+.week-strip { width: 100%; margin: 0 0 22px; display: flex; align-items: center; gap: 13px; text-align: left; padding: 14px 19px; background: #ede9ff; border: 1px solid #ded7fa; border-radius: 14px; color: #4837a1; }
+.week-strip:hover { border-color: #a89af0; }
+.week-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; font-size: 22px; color: #fff; background: var(--primary); flex-shrink: 0; }
+.week-strip strong { display: block; font-size: 14px; }
+.week-strip small { display: block; font-size: 12px; color: #574b8c; margin-top: 3px; }
+.week-count { margin-left: auto; font-size: 25px; font-weight: 800; }
+.week-arrow { font-size: 21px; margin-left: 5px; }
+.field-notes { grid-column: 1/-1; }
+textarea { font-family: inherit; resize: vertical; width: 100%; min-width: 0; border: 1px solid #d9deea; border-radius: 8px; padding: 10px 11px; font-size: 13px; line-height: 1.5; color: var(--ink); background: white; }
+textarea::placeholder { color: #788196; }
+textarea:focus-visible { outline: 3px solid #7864eb; outline-offset: 3px; }
+textarea[aria-invalid=true] { border-color: #b84040; }
+.task-notes { white-space: pre-wrap; color: #59657b; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; margin: 7px 0 0 29px; }
+.task-actions select { width: auto; max-width: 165px; }
+.board .task-actions select { width: 100%; max-width: none; }
+.board-column { border: 2px solid transparent; transition: border-color .15s, background .15s; }
+.board-column.drop-target { border-color: #8d7ae7; background: #eeeaff; }
+.board-column h3 { justify-content: flex-start; gap: 7px; }
+.board-column h3 .board-dot { padding: 0; width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; }
+.column-todo .board-dot { background: #96a4b8; }
+.column-doing .board-dot { background: #aa7b18; }
+.column-done .board-dot { background: #24885b; }
+.board-column h3 .board-count { margin-left: auto; }
+.drag-handle { display: block; width: fit-content; font-size: 20px; color: #818ca1; cursor: grab; user-select: none; margin-left: -2px; }
+.drag-handle:active { cursor: grabbing; }
+.board .task-notes { margin-left: 0; }
+@media (max-width: 760px) {
+  .sidebar { gap: 0; padding-bottom: 17px; }
+  .sidebar-top { display: flex; align-items: center; gap: 8px; }
+  .brand { flex: 1; min-width: 0; gap: 8px; }
+  .brand-icon { flex-shrink: 0; width: 36px; height: 36px; border-radius: 11px; font-size: 22px; }
+  .brand strong { font-size: 19px; }
+  .brand small { font-size: 10px; }
+  .language-switcher { margin: 0; }
+  .language-switcher button { padding: 6px 9px; }
+  .mobile-menu-button { display: grid; place-items: center; background: #f5f6fa; border: 1px solid var(--border); border-radius: 8px; width: 37px; min-width: 37px; height: 39px; color: #475269; font-size: 19px; }
+  .sidebar nav { display: none; padding-top: 18px; }
+  .sidebar nav.menu-open { display: block; }
+  .week-strip { margin-bottom: 16px; padding: 12px; }
+  .week-strip small { font-size: 11px; }
+  .task-actions select { max-width: 175px; }
+  .board .task-actions select { flex-basis: auto; width: auto; }
+  .drag-handle { display: none; }
+  .stat-card > span { overflow-wrap: anywhere; }
+}

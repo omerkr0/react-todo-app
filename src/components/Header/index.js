@@ -1,32 +1,43 @@
 import React from 'react'
 import { useTodo } from '../../contexts/TodoContext'
 import { getStats, formatDeadline } from '../../domain/tasks'
+import { useLanguage } from '../../i18n/LanguageContext'
 import TaskForm from './NewTodoForm'
 
 function Header() {
-  const { todos, today, storageError } = useTodo()
+  const { todos, today, storageError, resetFilters, setFilter } = useTodo()
+  const { t, locale, number, percent } = useLanguage()
   const stats = getStats(todos, today)
+  const activeFilter = status => {
+    resetFilters()
+    setFilter('status', status)
+    document.getElementById('tasks-heading')?.scrollIntoView?.({ block: 'nearest' })
+  }
   return <>
     <header className="page-header">
       <div>
-        <div className="eyebrow">YOUR PRODUCTIVITY WORKSPACE</div>
-        <h1>Make room for focus<span>.</span></h1>
-        <p>Organize your work, track deadlines, and keep every next step visible.</p>
+        <div className="eyebrow">{t('eyebrow')}</div>
+        <h1>{t('headline')}<span>.</span></h1>
+        <p>{t('intro')}</p>
       </div>
-      <div className="date-chip"><span aria-hidden="true">◷</span> {formatDeadline(today)}</div>
+      <div className="date-chip"><span aria-hidden="true">◷</span> {formatDeadline(today, locale)}</div>
     </header>
-    {storageError && <p className="storage-warning" role="alert">{storageError}</p>}
-    <section aria-label="Workspace overview" className="stats-grid">
-      <article className="stat-card"><span>Active tasks</span><strong>{stats.active}</strong><small>{stats.doing} in progress</small></article>
-      <article className="stat-card"><span>Due today</span><strong>{stats.today}</strong><small>Upcoming focus</small></article>
-      <article className="stat-card"><span>Overdue</span><strong className={stats.overdue ? 'attention' : ''}>{stats.overdue}</strong><small>Needs attention</small></article>
-      <article className="stat-card progress-card"><span>Completed</span><strong>{stats.progress}%</strong>
-        <progress max="100" value={stats.progress} aria-label="Completion progress"/>
-        <small>{stats.done} of {stats.total} tasks</small>
-      </article>
+    {storageError && <p className="storage-warning" role="alert">{t(storageError)}</p>}
+    <section aria-label={t('overview')} className="stats-grid">
+      <button type="button" className="stat-card stat-action" onClick={() => activeFilter('active')}><span>{t('activeTasks')}</span><strong>{number(stats.active)}</strong><small>{t('ongoingCount', { count: number(stats.doing) })}</small></button>
+      <button type="button" className="stat-card stat-action" onClick={() => activeFilter('today')}><span>{t('dueToday')}</span><strong>{number(stats.today)}</strong><small>{t('upcomingFocus')}</small></button>
+      <button type="button" className="stat-card stat-action" onClick={() => activeFilter('overdue')}><span>{t('overdue')}</span><strong className={stats.overdue ? 'attention' : ''}>{number(stats.overdue)}</strong><small>{t('needsAttention')}</small></button>
+      <button type="button" className="stat-card stat-action progress-card" onClick={() => activeFilter('done')}><span>{t('completed')}</span><strong>{percent(stats.progress)}</strong>
+        <progress max="100" value={stats.progress} aria-label={t('completionProgress')}/>
+        <small>{t('completedCount', { done: number(stats.done), total: number(stats.total) })}</small>
+      </button>
     </section>
+    <button type="button" className="week-strip" onClick={() => activeFilter('week')}>
+      <span className="week-icon" aria-hidden="true">◷</span><span><strong>{t('dueWeek')}</strong><small>{t('weekHint')}</small></span>
+      <span className="week-count">{number(stats.week)}</span><span className="week-arrow" aria-hidden="true">→</span>
+    </button>
     <section aria-labelledby="add-heading" className="panel composer">
-      <div className="section-heading"><div><h2 id="add-heading">Quick add</h2><p>Capture the next action before it slips away.</p></div></div>
+      <div className="section-heading"><div><h2 id="add-heading">{t('quickAdd')}</h2><p>{t('quickAddText')}</p></div></div>
       <TaskForm />
     </section>
   </>
